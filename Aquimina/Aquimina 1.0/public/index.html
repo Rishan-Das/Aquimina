@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Aquimina AI Chat</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header class="header">
+        <h1>Aquimina AI Chat</h1>
+        <p class="subtitle">Ask anything. The AI keeps the conversation history for context.</p>
+      </header>
+
+      <section class="chat" id="chat"></section>
+
+      <form class="composer" id="composer">
+        <textarea id="message" placeholder="Type your question..." rows="2" required></textarea>
+        <button type="submit">Send</button>
+      </form>
+
+      <footer class="footer">
+        <small>Powered by OpenAI. Run locally and keep your API key secret.</small>
+      </footer>
+    </main>
+
+    <script>
+      const chatEl = document.getElementById("chat");
+      const form = document.getElementById("composer");
+      const messageInput = document.getElementById("message");
+
+      function appendMessage(role, text) {
+        const wrapper = document.createElement("div");
+        wrapper.className = `message message--${role}`;
+
+        const bubble = document.createElement("div");
+        bubble.className = "bubble";
+        bubble.textContent = text;
+
+        wrapper.appendChild(bubble);
+        chatEl.appendChild(wrapper);
+        chatEl.scrollTop = chatEl.scrollHeight;
+      }
+
+      async function sendMessage(text) {
+        appendMessage("user", text);
+
+        const response = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text }),
+        });
+
+        if (!response.ok) {
+          const body = await response.json().catch(() => ({}));
+          appendMessage("error", body?.error || "Failed to get response");
+          return;
+        }
+
+        const { reply } = await response.json();
+        appendMessage("assistant", reply);
+      }
+
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const text = messageInput.value.trim();
+        if (!text) return;
+        messageInput.value = "";
+        sendMessage(text);
+      });
+
+      // Start with a greeting
+      appendMessage("assistant", "Hello! I’m Aquimina. How can I help you today?");
+    </script>
+  </body>
+</html>
